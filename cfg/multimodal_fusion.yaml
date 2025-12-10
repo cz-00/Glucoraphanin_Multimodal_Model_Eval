@@ -1,0 +1,78 @@
+# --- General Training Settings ---
+strategy: ddp
+benchmark: True
+precision: 16
+epochs: 400
+batch_size: 128
+num_workers: 4
+model_ckpt_dir: "./model_ckpt/multimodal_fusion/" # Directory to save checkpoints
+
+# --- Model Naming ---
+model_name: multimodal_fasternet_biformer
+
+# --- Data Settings for MultiModalDataModule ---
+dataset_name: multimodal_fusion
+
+
+# Path to the fine-tuned image backbone model (.pth format)
+# This should be a PyTorch state dict file, not a PyTorch Lightning checkpoint
+# NOTE: When using --eval_only with a full model checkpoint (.ckpt), 
+# the backbone weights are already included, so this path is not needed.
+# We set it to null so the code skips loading a separate backbone file.
+image_checkpoint_path: "./model_ckpt/fasternet_l_parallel_bra_finetuned/fasternet-epoch=94-val_mse_loss=0.0217.ckpt"
+
+# Paths to the separate data files
+img_dir: "./sample_data/images"
+image_label_csv_path: "./sample_data/labels.csv"
+text_features_csv_path: "./sample_data/features.csv"
+
+
+# Column names from the CSV file
+image_path_column: 'image_path' # Make sure this column name exists in augmented_data.csv
+label_column: '萝卜硫苷含量ISO(umol/g干重)'
+text_feature_columns: [
+    '叶片数量', '叶片长（cm）', '叶片宽（cm）', '叶柄长（cm）',
+    '叶柄宽（mm）', '叶柄厚（mm）', '茎粗（mm）', '株高（cm）',
+    '株幅（cm）', '花球横径（cm）', '花球纵径（cm）', '花球主茎高（cm）'
+]
+
+# --- Model Hyperparameters for MultiModalLitModel ---
+text_feature_dim: 12
+text_hidden_dim: 128
+fusion_mode: 'cross_attention' # Options: 'cross_attention' or 'concat'
+fusion_hidden_dim: 512
+fusion_nhead: 8 # Number of heads for the new Cross-Attention Fusion
+dropout_rate: 0.4 # Increased dropout for stronger regularization
+
+# --- Optimizer and Scheduler Settings ---
+opt: adamw
+lr: 0.0001
+lr_finetune: 0.000001
+weight_decay: 0.05 # Increased weight decay for stronger regularization
+scheduler_patience: 10
+
+# --- Image Transforms ---
+image_size: 224
+test_crop_ratio: 0.9
+aa: 'rand-m7-mstd0.5-inc1'
+train_interpolation: 'bicubic'
+
+# --- Augmentation Parameters (for create_transform) ---
+color_jitter: 0.0 # Disabled by default, consistent with fasternet_l.yaml
+smoothing: 0.1
+# Random Erase params
+reprob: 0.25 # Consistent with fasternet_l.yaml
+remode: 'pixel'
+recount: 1
+# Mixup is not used for regression, but keys might be checked
+mixup: 0.0
+cutmix: 0.0
+cutmix_minmax: null
+mixup_prob: 0.0
+mixup_switch_prob: 0.0
+mixup_mode: 'batch'
+
+
+# --- Logging Settings ---
+wandb_project_name: "fasternet_multimodal_fusion"
+wandb_save_dir: "./"
